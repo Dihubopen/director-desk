@@ -44,7 +44,6 @@ export function mountSettings(ctx:AppContext) {
             ${row('工作区布局','<button data-setting="layout">恢复布局</button>')}
             </section><section data-settings-panel="files" hidden>
             ${row('默认文件位置',`<button data-setting="files" ${locations?'':'disabled'}>设置目录</button>`)}
-            ${row('视频反推',`<button data-setting="reconstruction" ${window.directorDesktop?'':'disabled'}>模型与存储</button>`)}
             ${row('软件更新',`<button data-setting="updates" ${window.directorDesktop?'':'disabled'}>更新设置</button>`)}
 
             </section><p id="settings-feedback" role="status"></p>
@@ -68,7 +67,6 @@ export function mountSettings(ctx:AppContext) {
             if(action==='layout')document.querySelector<HTMLButtonElement>('#reset-layout')!.click();
             if(action==='files')locations?.click();
             if(action==='help')ctx.helpDialog();
-            if(action==='reconstruction')void import('./video-reconstruction-settings.ts').then(m=>m.openReconstructionSettings(ctx)).catch(e=>ctx.toast(e.message,true));
             if(action==='updates'){ctx.closeModal();document.querySelector<HTMLButtonElement>('#update-toggle')?.click();const dialog=document.querySelector<HTMLDialogElement>('#update-panel');if(dialog)addPageBack(dialog,'返回设置',()=>{dialog.close();trigger.click();});}
         });
     };

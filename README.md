@@ -105,21 +105,11 @@ Blender 导入侧重可编辑的布景和调度，保留基础外观；复杂程
 
 [开发与构建](docs/development.md) · [插件接口](docs/plugins.md) · [布景操作](docs/staging-workflow.md)
 
-## 视频提取动作
-
-在 **视频反推** 中选择视频和时间区间，查看识别预览，完成后打开为可编辑工程。可更换人物外形，裁剪、调速或替换动作，继续编辑走位。
-
-默认的**简易识别**基于 [MediaPipe Pose Landmarker Lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)，已随软件内置，无需额外安装，在本机运行，无需独立显卡。提取人物动作与近似位置，不还原原视频场景和运镜。安装、存储和清理在视频反推设置中管理。
-
-![简易识别的动作预览](docs/images/lightweight-current-zh.png)
-
 ## 许可与致谢
 
 导演台自有代码采用 [MIT](LICENSE)。第三方组件、模型和素材遵循各自许可：
 
 - [MediaPipe · Apache 2.0](desktop/video-reconstruction/MediaPipe-LICENSE.txt)
-- [Human3R](https://github.com/fanegg/Human3R) · [非商业许可](desktop/video-reconstruction/Human3R-LICENSE.txt)
-- [FlowHMR](https://github.com/flowhmr/flowhmr) / [Windows 适配](https://github.com/xiaoerofficial021-collab/FlowHMR-Windows) · [模型许可](desktop/video-reconstruction/FlowHMR-LICENSE.txt)；SMPL+H 人体文件另遵循其官方许可
 - [动作素材来源与许可](src/animation/library/NOTICE.txt)
 
 ## Star History

@@ -123,7 +123,6 @@ export function mountApplicationMenu() {
         });
         window.addEventListener('resize', () => place());
     }
-    if(window.directorDesktop?.reconstruction){const video=document.createElement('button');video.type='button';video.dataset.act='video-reconstruction';video.textContent='视频反推';bar.append(video);}
     bar.addEventListener('pointerover', event => {
         const next = menus.find(m => m.trigger === event.target);
         if (next && menus.some(m => m.menu.matches(':popover-open')) && !next.menu.matches(':popover-open')) next.menu.showPopover();

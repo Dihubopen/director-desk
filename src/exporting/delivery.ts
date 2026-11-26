@@ -2,13 +2,25 @@ import { download } from '../storage.ts';
 import { numberedFilename, type ExportJob } from './plan.ts';
 import type { ExportDestination } from './batch.ts';
 import { openOutput } from '../files/desktop-output.ts';
+import { hostBridgeAvailable, saveToHost } from '../files/host-bridge.ts';
 
-export type SaveMode = 'default' | 'download' | 'disk' | 'directory';
+export type SaveMode = 'default' | 'download' | 'disk' | 'directory' | 'project';
 interface Pickers {
     showSaveFilePicker(options: unknown): Promise<FileSystemFileHandle>;
     showDirectoryPicker(options: unknown): Promise<FileSystemDirectoryHandle>;
 }
 export async function videoDestination(mode: SaveMode, jobs: ExportJob[], outputDirectory?: string): Promise<ExportDestination> {
+    // Embedded in 猫剧: every render belongs to that project, so the host takes
+    // the bytes and files them under 3D导演台/ — no picker, no download folder.
+    if (hostBridgeAvailable()) {
+        return {
+            async open() { return undefined; },
+            async save(job, blob) {
+                if (!blob) throw Error('无法读取视频数据');
+                return await saveToHost(blob, job.filename);
+            },
+        };
+    }
     if (mode === 'default' && window.directorDesktop?.files) {
         let output: Awaited<ReturnType<typeof openOutput>> | undefined;
         return {

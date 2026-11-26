@@ -1,0 +1,66 @@
+/*
+ * Embedded chrome for MaoJu.
+ *
+ * The host owns the frame, navigation, project lifecycle, and Agent. The editor
+ * keeps only the controls it actually owns while embedded. Hidden controls stay
+ * in the DOM so their handlers and IDs remain valid; this is a presentation
+ * layer, not a second application.
+ */
+html[data-embed='1'] .workbench-menu-row,
+html[data-embed='1'] .application-menu,
+html[data-embed='1'] .brand > div,
+html[data-embed='1'] .version,
+html[data-embed='1'] .header-actions #ai-toggle,
+html[data-embed='1'] .header-actions #ai-tools-toggle,
+html[data-embed='1'] .header-actions #ai-changes-toggle,
+html[data-embed='1'] .header-actions #settings-toggle,
+html[data-embed='1'] .header-actions [data-act='open'],
+html[data-embed='1'] .header-actions [data-act='save'],
+html[data-embed='1'] #update-toggle,
+html[data-embed='1'] #ai-panel,
+html[data-embed='1'] .statusbar #app-usage,
+html[data-embed='1'] .statusbar #reset-layout {
+    display: none !important;
+}
+
+html[data-embed='1'] .topbar {
+    min-height: 0;
+}
+
+html[data-embed='1'] .workbench-commandbar {
+    min-height: 44px;
+    padding: 6px 10px;
+}
+
+html[data-embed='1'] .header-actions [data-act='export'] {
+    min-width: 92px;
+}
+
+/* Native mount: the host gives the framed box, the editor fills it. */
+.director-root {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #111;
+}
+
+.director-root #app {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Native mount asset entry: a small floating entry, away from the host chrome. */
+.director-root {
+    position: relative;
+}
+
+.embed-assets-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 30;
+}

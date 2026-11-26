@@ -1,6 +1,7 @@
 import { DEFAULT_DEPTH_VIDEO } from '../cinematography/depth-video.ts';
 import { FRAME_RATES, outputSize } from '../model.ts';
 import { download } from '../storage.ts';
+import { hostBridgeAvailable } from '../files/host-bridge.ts';
 import { $, button, escape, options } from './common.ts';
 import { createExportScenePicker } from './export-scene-picker.ts';
 import { estimatedVideoBytes, jobFrames, planVideoExports, type ExportJob, type ExportScene } from '../exporting/plan.ts';
@@ -119,7 +120,8 @@ export function createVideoPanel(ctx: AppContext) {
             else if (previousScope === 'batch') $('#export-name').value = picker.name(ctx.scenes.context.sceneId);
             const save = $('#export-save'), old = save.value;
             const choices: [string, string][] = [];
-            if (window.directorDesktop?.files) choices.push(['default', '默认目录']);
+            if (hostBridgeAvailable()) choices.push(['project', '保存到猫剧 · 3D导演台']);
+            else if (window.directorDesktop?.files) choices.push(['default', '默认目录']);
             else {
                 if (isBatch && 'showDirectoryPicker' in window) choices.push(['directory', '选择文件夹']);
                 if (!isBatch && 'showSaveFilePicker' in window) choices.push(['disk', '另存为']);
@@ -196,7 +198,7 @@ export function createVideoPanel(ctx: AppContext) {
                     $('#progress-title').textContent = `正在导出 ${index + 1} / ${jobs.length} 场`;
                     $('#progress-detail').textContent = `${job.sceneName} → ${job.filename} · 已完成 ${count} 场`;
                 }, (job, filename) => { retry.complete(job); count++; $('#progress-detail').textContent = `已完成 ${count} / ${jobs.length}：${filename}`; }, exportVideo);
-            ctx.toast(mode === 'download' ? `已生成 ${count} 个视频，请在下载列表查看` : `已导出 ${count} 个视频${outputDirectory ? ' · ' + outputDirectory : ''}`);
+            ctx.toast(hostBridgeAvailable() ? `已保存 ${count} 个视频到 3D导演台` : mode === 'download' ? `已生成 ${count} 个视频，请在下载列表查看` : `已导出 ${count} 个视频${outputDirectory ? ' · ' + outputDirectory : ''}`);
             retry.clear();
             succeeded = true;
         } catch (error) {

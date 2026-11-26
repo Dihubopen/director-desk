@@ -22,6 +22,7 @@ import { rigStatus } from '../resources/rig-definition.ts';
 import { checkPathSurfaces, pathSurfaceModels } from '../spatial/path-surfaces.ts';
 import { scanSpatialRange, type SpatialRangeOptions } from '../spatial/range.ts';
 import { download } from '../storage.ts';
+import { hostBridgeAvailable, saveToHost } from '../files/host-bridge.ts';
 import { productionEntries } from '../production/bundle.ts';
 import { createZip } from '../production/zip.ts';
 import { safeFilename } from '../production/notes.ts';
@@ -66,16 +67,6 @@ export function createToolService(ctx: AppContext): ToolService {
     }
     async function execute(name: string, args: Record<string, unknown>): Promise<unknown> {
         validateToolInput(name, args);
-        if(name==='director_reconstruct'){
-            if(args.action==='open'){idle();await (await import('../ui/video-reconstruction-panel.ts')).openVideoReconstruction(ctx);}
-            if(['start','download','import-body'].includes(String(args.action))&&(typeof args.requestId!=='string'||!args.requestId||args.requestId.length>180))throw Error('需要唯一 requestId');
-            const {reconstruction}=await import('../reconstruction/client.ts');
-            const state=await reconstruction(args.action==='open'?'state':String(args.action),args);
-            // Keep the repeated status response small; the full license is available in the UI.
-            if(args.action==='preview')return state?{jobId:state.jobId,sequence:state.sequence,frameIndex:state.frameIndex,frameCount:state.frameCount,time:state.time,people:state.actors?.length??0,scenePoints:(state.points?.length??0)/3,...(args.history?{frames:state.frames}:{} )}:null;
-            if(state?.model){const {licenseText,...model}=state.model;const modes=Object.fromEntries(Object.entries(state.modes??{}).map(([key,value])=>{const mode=value as any;const {licenseText,...metadata}=mode.model;return [key,{...mode,model:metadata}];}));return {...state,model,modes};}
-            return state;
-        }
         if(name==='director_preview'){
             const runtime=await import('../editor/preview-cache-runtime.ts');
             if(args.action!=='build'&&['start','end','size','cameraId'].some(key=>args[key]!==undefined))throw Error('范围和画面参数仅用于生成预览');
@@ -396,9 +387,15 @@ export function createToolService(ctx: AppContext): ToolService {
             const project = clone(ctx.project);
             return job(async (signal, progress) => {
                 if (kind === 'bundle') { const zip = await createZip(await productionEntries(project, undefined, ctx.scenes?.document()), signal, (a, b) => progress(a / b)); download(zip, safeFilename(project.name) + '-制作素材包.zip'); }
-                else { const { exportVideo } = await import('../export.ts'); const [width, height] = outputSize(project.aspect, Number(args.size ?? 1280));
+                else {
+                    const { exportVideo } = await import('../export.ts'); const [width, height] = outputSize(project.aspect, Number(args.size ?? 1280));
                     const blob = await exportVideo(ctx.engine, { start: Number(args.start ?? 0), end: Number(args.end ?? project.duration), fps: project.fps, width, height, cameraId: 'program', format: 'mp4', monochrome: false, ...(kind === 'depth-video' ? { depth: project.depthVideo ?? DEFAULT_DEPTH_VIDEO } : {}) }, signal, progress);
-                    if (blob) download(blob, safeFilename(project.name) + (kind === 'depth-video' ? '-depth' : '') + '.mp4'); }
+                    if (blob) {
+                        const name = safeFilename(project.name) + (kind === 'depth-video' ? '-depth' : '') + '.mp4';
+                        if (hostBridgeAvailable()) return { status: 'saved', path: await saveToHost(blob, name) };
+                        download(blob, name);
+                    }
+                }
                 return { status: 'save-requested', note: '已生成并发起本地保存；最终保存路径由使用者选择。' };
             });
         }

@@ -88,8 +88,6 @@ test('reconstruction model choice is saved in the produced file with original ti
         kind:'actor',id:actor.id,name:actor.name,file:'person.glb',position:actor.position,path:actor.path,
         start:1,end:8,visibility:actor.visibility!.map(({start,end})=>({start,end})),rig:actor.external!.rig,
     }],cameras:[{time:0,position:[0,2,8],target:[0,1,0],focal:35,roll:0}]}));
-    validateToolInput('director_reconstruct',{action:'start',path:path.join(dir,'source.mp4'),actorModel:'human-female',requestId:'model-test'});
-    assert.throws(()=>validateToolInput('director_reconstruct',{action:'start',actorModel:'camera',requestId:'model-test'}));
     const raw=JSON.parse(await fs.readFile((await buildProject(dir)).file,'utf8'));
     const body=JSON.parse(await fs.readFile((await buildProject(dir,{actorModel:'human-female'})).file,'utf8'));
     const source=raw.scenes[0].state.entities[0],target=body.scenes[0].state.entities[0];

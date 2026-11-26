@@ -105,21 +105,11 @@ Blender import focuses on editable staging and basic appearance. Complex procedu
 
 [Development and builds](docs/development.md) · [Plugin API](docs/plugins.md) · [Set editing guide](docs/staging-workflow.md) — these guides are in Chinese.
 
-## Extract motion from video
-
-Open **Video Reconstruction**, choose a video and a time range, review the preview, then open the result as an editable project. Replace character models, trim or retime animation clips, swap actions, and edit movement paths.
-
-The default **Lightweight Recognition** uses [MediaPipe Pose Landmarker Lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker). It is bundled with DirectorDesk: no separate installation or dedicated GPU is needed. Processing runs locally. It extracts character motion and approximate positions, without reconstructing the original set or camera movement. Manage installation, storage, and cleanup in Video Reconstruction settings.
-
-![Motion preview from Lightweight Recognition](docs/images/lightweight-current-en.png)
-
 ## License and credits
 
 DirectorDesk's original code is licensed under [MIT](LICENSE). Third-party components, models, and assets retain their own licenses:
 
 - [MediaPipe · Apache 2.0](desktop/video-reconstruction/MediaPipe-LICENSE.txt)
-- [Human3R](https://github.com/fanegg/Human3R) · [Non-commercial license](desktop/video-reconstruction/Human3R-LICENSE.txt)
-- [FlowHMR](https://github.com/flowhmr/flowhmr) / [Windows port](https://github.com/xiaoerofficial021-collab/FlowHMR-Windows) · [Model license](desktop/video-reconstruction/FlowHMR-LICENSE.txt); SMPL+H body files have separate official license terms
 - [Animation sources and licenses](src/animation/library/NOTICE.txt)
 
 ## Star History

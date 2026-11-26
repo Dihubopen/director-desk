@@ -93,7 +93,6 @@ export function createCommands(ctx: AppContext, inspectorTools: { handle(action:
             case 'blender-import':await (await import('./blender-import-panel.ts')).openBlenderImport(ctx);break;
             case 'contact-sheet':openContactSheet(ctx);break;
             case 'preview-cache':await openPreviewCache(ctx);break;
-            case 'video-reconstruction':await (await import('./video-reconstruction-panel.ts')).openVideoReconstruction(ctx);break;
             case 'initial-pose-clear':
                 if (e && !e.locked) ctx.change(() => { delete e.initialPose; });
                 break;
