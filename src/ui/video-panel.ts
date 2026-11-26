@@ -4,7 +4,7 @@ import { download } from '../storage.ts';
 import { hostBridgeAvailable } from '../files/host-bridge.ts';
 import { $, button, escape, options } from './common.ts';
 import { createExportScenePicker } from './export-scene-picker.ts';
-import { estimatedVideoBytes, jobFrames, planVideoExports, type ExportJob, type ExportScene } from '../exporting/plan.ts';
+import { defaultExportEnd, estimatedVideoBytes, jobFrames, planVideoExports, type ExportJob, type ExportScene } from '../exporting/plan.ts';
 import { runVideoExports } from '../exporting/batch.ts';
 import { videoDestination, type SaveMode } from '../exporting/delivery.ts';
 import { exportErrorMessage } from '../exporting/errors.ts';
@@ -25,7 +25,7 @@ export function createVideoPanel(ctx: AppContext) {
         const at = ctx.time;
         ctx.playing = false; ctx.busy = true; ctx.engine.exporting = true;
         try {
-            const [w, h] = outputSize(ctx.project.aspect, 1920);
+            const [w, h] = outputSize(ctx.project.aspect, 1280);
             await ctx.engine.prepareOutput(at);
             const canvas = ctx.engine.renderOutput(at, w, h, ctx.preview);
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
@@ -49,11 +49,11 @@ export function createVideoPanel(ctx: AppContext) {
                 <label class="field"><span>文件名</span><input id="export-name" maxlength="100" value="${escape(current.name)}"/></label>
                 <label class="field"><span>输出内容</span><select id="export-camera">${options([['program', '按切镜输出'], ...ctx.project.entities.filter(e => e.kind === 'camera').map(e => [e.id, e.name] as [string, string])], ctx.preview)}</select></label>
                 <div class="range-shortcuts"><button data-range="all">整场</button><button data-range="15">从此处起 15 秒</button><button data-range="30">30 秒</button></div>
-                <div class="field-pair"><label class="field"><span>开始 / 秒</span><input id="export-start" type="number" min="0" step=".1" value="0"/></label><label class="field"><span>结束 / 秒</span><input id="export-end" type="number" step=".1" value="${ctx.project.duration}"/></label></div>
+                <div class="field-pair"><label class="field"><span>开始 / 秒</span><input id="export-start" type="number" min="0" step=".1" value="0"/></label><label class="field"><span>结束 / 秒</span><input id="export-end" type="number" step=".1" value="${defaultExportEnd(ctx.project.duration)}"/></label></div>
             </div>
             <div id="export-batch" hidden><div id="export-scene-picker"></div></div>
             <div class="export-settings field-pair">
-                <label class="field"><span>分辨率</span><select id="export-size">${options([['1920', '1080p 级'], ['1280', '720p 级'], ['640', '360p 级']], '1920')}</select></label>
+                <label class="field"><span>分辨率</span><select id="export-size">${options([['1920', '1080p 级'], ['1280', '720p 级'], ['640', '360p 级']], '1280')}</select></label>
                 <label class="field"><span>帧率</span><select id="export-fps">${options([['scene', '沿用各戏段'], ...FRAME_RATES.map(f => [String(f), f + ' fps'] as [string, string])], 'scene')}</select></label>
                 <label class="field"><span>视频格式</span><select id="export-format"><option value="mp4">MP4 / H.264</option><option value="webm">WebM / VP9</option></select></label>
                 <label class="field"><span>画面类型</span><select id="export-color"><option value="color">角色区分色</option><option value="white">统一白模色</option><option value="depth" ${depth.enabled?'selected':''}>深度视频</option></select></label>

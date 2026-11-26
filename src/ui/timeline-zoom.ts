@@ -3,7 +3,7 @@ import { $ } from './common.ts';
 import { layoutTimelinePlayhead, scrollTimelinePlayhead } from './timeline-playhead.ts';
 let extent = 60;
 let tickRuler:HTMLElement|null=null,tickKey='';
-export const pixelsPerSecond = () => 60 * Number($<HTMLSelectElement>('#timeline-zoom').value);
+export const pixelsPerSecond = () => 60 * Number((document.querySelector<HTMLSelectElement>('#timeline-zoom')?.value) ?? 60);
 export function timelineExtent(duration = 0, time = 0) {
     const visible = Math.max(1, ($('#timeline-content')?.clientWidth ?? 1600) - 192) / pixelsPerSecond();
     extent = Math.max(extent, Math.ceil((Math.max(duration, time, visible) + 30) / 30) * 30);
@@ -14,7 +14,9 @@ export function timelineTimeAt(clientX: number) {
     return Math.max(0, (clientX - rect.left) / rect.width * Number(ruler.dataset.duration));
 }
 export function sizeTimeline() {
-    const container = $('#timeline-content'), tracks = container.querySelector<HTMLElement>('.timeline-tracks'), ruler = container.querySelector<HTMLElement>('.ruler');
+    const container = document.querySelector<HTMLElement>('#timeline-content');
+    if (container === null) return;
+    const tracks = container.querySelector<HTMLElement>('.timeline-tracks'), ruler = container.querySelector<HTMLElement>('.ruler');
     if (!tracks || !ruler) return;
     const label = container.querySelector('.track-label')!.getBoundingClientRect().width;
     container.style.setProperty('--timeline-pps', pixelsPerSecond() + 'px');
@@ -23,7 +25,9 @@ export function sizeTimeline() {
     layoutTimelinePlayhead();
 }
 function drawTicks() {
-    const container = $('#timeline-content'), ruler = container.querySelector<HTMLElement>('.ruler'); if (!ruler) return;
+    const container = document.querySelector<HTMLElement>('#timeline-content');
+    if (container === null) return;
+    const ruler = container.querySelector<HTMLElement>('.ruler'); if (!ruler) return;
     const duration = Number(ruler.dataset.duration), fps = Number(ruler.dataset.fps), px = ruler.clientWidth / duration;
     const desired = 85 / px, magnitude = 10 ** Math.floor(Math.log10(desired));
     const step = Math.max(1 / fps, [1,2,5,10].map(n => n * magnitude).find(n => n >= desired)!);

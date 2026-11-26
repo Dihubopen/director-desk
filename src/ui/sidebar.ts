@@ -9,7 +9,9 @@ export function createSidebar(ctx: AppContext) {
     const browser = createAssetBrowser(ctx);
     const motions = createMotionBrowser(ctx);
     function renderSidebar() {
-        const search=$<HTMLInputElement>('#search');if(search.value!==ctx.query)search.value=ctx.query;
+        const search=document.querySelector<HTMLInputElement>('#search');
+        if(search===null)return;
+        if(search.value!==ctx.query)search.value=ctx.query;
         search.placeholder=t(ctx.sidebarTab==='assets'?'搜索白模资产':ctx.sidebarTab==='motions'?'搜索动作':'搜索场景对象');
         const clear=document.querySelector<HTMLButtonElement>('#clear-search');if(clear)clear.hidden=!ctx.query;
         const shortcut=document.querySelector<HTMLElement>('.search-field kbd');if(shortcut)shortcut.hidden=!!ctx.query;

@@ -36,13 +36,15 @@ function installAssetButton(): void {
     const button = document.createElement('button')
     button.id = 'embed-assets-toggle'
     button.type = 'button'
-    button.className = 'embed-assets-toggle'
+    button.className = 'embed-assets-toggle subtle'
     button.textContent = '本切片资产'
     button.onclick = () => {
         const api = (window as unknown as { __directorEmbed?: { openAssets?: () => void } }).__directorEmbed
         api?.openAssets?.()
     }
-    root.append(button)
+    const prompt = root.querySelector('#scene-prompt-toggle')
+    if (prompt !== null) prompt.after(button)
+    else root.append(button)
     assetButton = button
 }
 

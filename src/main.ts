@@ -256,6 +256,7 @@ function renderCameras() {
 }
 function timeCode(t: number) { const frames = Math.round(t * project.fps), f = frames % project.fps, s = Math.floor(frames / project.fps); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, f].map(x => String(x).padStart(2, '0')).join(':'); }
 function updateTimeUI() {
+    if (!document.getElementById('timecode')) return;
     refreshTimelineActions(uiContext);
     const text = timeCode(time);
     for (const id of ['timecode','shot-time']) { const node = $('#'+id);if(node.textContent!==text)node.textContent=text; }
@@ -344,7 +345,10 @@ function createNew(template: SceneTemplate = 'bedroom') {
     } catch (error) { toast((error as Error).message, true); }
 }
 let previousFrame = performance.now(), lastUI = 0;
-function frame(now: number) { const delta = Math.min((now - previousFrame) / 1000, .1); previousFrame = now;
+function frame(now: number) {
+    const host = appRootOf()
+    if (embed && (host === null || !host.isConnected || host.clientWidth === 0 || host.clientHeight === 0)) { requestAnimationFrame(frame); return }
+    const delta = Math.min((now - previousFrame) / 1000, .1); previousFrame = now;
     const gesture = document.documentElement.dataset.timelineDrag;
     engine.updateInteractionPreview(!busy && !engine.exporting && (playing || engine.viewInteracting || engine.dragging || gesture === 'seek' || gesture === 'resize' || gesture === 'move' || now < interactiveSeekUntil), playing);
     if (!busy && !engine.exporting) {

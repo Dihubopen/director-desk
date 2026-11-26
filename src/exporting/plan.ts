@@ -3,6 +3,10 @@ import { FRAME_RATES, getFrameCount, outputSize, type Project } from '../model.t
 import { safeFilename } from '../production/notes.ts';
 import type { ExportOptions } from '../export.ts';
 
+export const DEFAULT_EXPORT_SECONDS = 5;
+/** Default range for one reference video; the dialog still offers the whole scene. */
+export const defaultExportEnd = (duration: number) => Math.min(DEFAULT_EXPORT_SECONDS, duration);
+
 export interface ExportScene { id: string; name: string; duration: number; fps: number; aspect: Project['aspect'] }
 export interface ExportSelection { sceneId: string; filename: string }
 export interface VideoSettings { size: number; fps: number | 'scene'; format: 'mp4' | 'webm'; monochrome: boolean; depth?: DepthRange }

@@ -3,7 +3,7 @@ import { DEFAULT_DEPTH_VIDEO } from '../cinematography/depth-video.ts';
 import { clone, outputSize, type PromptMode } from '../model.ts';
 import { scenePromptFile } from '../production/prompts.ts';
 import { projectForScene } from '../scenes/sequence-project.ts';
-import { planVideoExports, type ExportSelection, type VideoSettings } from '../exporting/plan.ts';
+import { defaultExportEnd, planVideoExports, type ExportSelection, type VideoSettings } from '../exporting/plan.ts';
 import { runVideoExports } from '../exporting/batch.ts';
 import { productionEntries } from '../production/bundle.ts';
 import { createZip } from '../production/zip.ts';
@@ -74,9 +74,9 @@ export async function exportFiles(ctx: AppContext, args: FileExportRequest, sign
     const format = args.format ?? 'mp4';
     const settings: VideoSettings = { size: args.size ?? 1280, fps: args.fps ?? 'scene', format, monochrome: args.monochrome ?? false,
         ...(args.kind === 'depth-video' ? { depth: clone(project.depthVideo ?? DEFAULT_DEPTH_VIDEO) } : {}) };
-    const range = args.start !== undefined || args.end !== undefined || args.cameraId !== undefined ? {
-        start: args.start ?? 0, end: args.end ?? projectForScene(document, selections[0].sceneId).duration, cameraId: args.cameraId ?? 'program',
-    } : undefined;
+    const range = {
+        start: args.start ?? 0, end: args.end ?? defaultExportEnd(projectForScene(document, selections[0].sceneId).duration), cameraId: args.cameraId ?? 'program',
+    };
     const jobs = planVideoExports(document.scenes.map(s => ({ id: s.id, name: s.name, ...s.state })), selections, settings, range);
     let output: Awaited<ReturnType<typeof openOutput>> | undefined;
     const { exportVideo } = await import('../export.ts');

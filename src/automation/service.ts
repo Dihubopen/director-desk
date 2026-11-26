@@ -14,6 +14,7 @@ import type { AppContext } from '../app-context.ts';
 import { GEOMETRY_ASSET_IDS } from '../assets/creation-mode.ts';
 import { queryAssetCatalog, type AssetQuery } from '../assets/catalog-query.ts';
 import { clone, outputSize, uid } from '../model.ts';
+import { defaultExportEnd } from '../exporting/plan.ts';
 import { applyOperationsWithResources, changeSummary, type EditOperation } from './edits.ts';
 import { motionPresets } from '../animation/motion-catalog.ts';
 import { getUserMotion, listUserMotions } from '../animation/user-motion-store.ts';
@@ -389,7 +390,7 @@ export function createToolService(ctx: AppContext): ToolService {
                 if (kind === 'bundle') { const zip = await createZip(await productionEntries(project, undefined, ctx.scenes?.document()), signal, (a, b) => progress(a / b)); download(zip, safeFilename(project.name) + '-制作素材包.zip'); }
                 else {
                     const { exportVideo } = await import('../export.ts'); const [width, height] = outputSize(project.aspect, Number(args.size ?? 1280));
-                    const blob = await exportVideo(ctx.engine, { start: Number(args.start ?? 0), end: Number(args.end ?? project.duration), fps: project.fps, width, height, cameraId: 'program', format: 'mp4', monochrome: false, ...(kind === 'depth-video' ? { depth: project.depthVideo ?? DEFAULT_DEPTH_VIDEO } : {}) }, signal, progress);
+                    const blob = await exportVideo(ctx.engine, { start: Number(args.start ?? 0), end: Number(args.end ?? defaultExportEnd(project.duration)), fps: project.fps, width, height, cameraId: 'program', format: 'mp4', monochrome: false, ...(kind === 'depth-video' ? { depth: project.depthVideo ?? DEFAULT_DEPTH_VIDEO } : {}) }, signal, progress);
                     if (blob) {
                         const name = safeFilename(project.name) + (kind === 'depth-video' ? '-depth' : '') + '.mp4';
                         if (hostBridgeAvailable()) return { status: 'saved', path: await saveToHost(blob, name) };

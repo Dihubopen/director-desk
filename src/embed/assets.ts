@@ -144,6 +144,14 @@ export async function importAssetFromLibrary(
     return asset.kind === 'action' ? importAction(ctx, asset) : importModel(ctx, asset, position)
 }
 
+/** Whether this asset's model is already used by an entity in the scene. */
+function assetInScene(ctx: AppContext, asset: DirectorAsset): boolean {
+    if (asset.kind === 'action') return false
+    const resource = (ctx.project.resources ?? []).find(item => item.name === asset.name)
+    if (resource === undefined) return false
+    return ctx.project.entities.some(item => item.external?.resourceId === resource.id)
+}
+
 /** Open the native asset panel; the host lists the project's current assets. */
 export async function openDirectorAssets(ctx: AppContext, sessionId: string, beatId: string): Promise<void> {
     if (ctx.busy) return
@@ -152,8 +160,10 @@ export async function openDirectorAssets(ctx: AppContext, sessionId: string, bea
     const card = (asset: DirectorAsset) => {
         const model = asset.model !== null
         const action = asset.kind === 'action'
-        const label = action ? '应用到选中人物' : asset.kind === 'character' ? '导入角色' : model ? '导入场景' : '缺少 GLB'
-        return `<article class="embed-asset-card" data-kind="${asset.kind}"><div><strong>${escape(asset.name)}</strong><small>${escape(asset.kind)}${asset.linked ? ' · 本切片' : ''}</small></div><p>${escape(asset.summary || (model ? asset.model!.name : '没有 GLB 模型'))}</p><button type="button" class="${action ? 'subtle' : 'primary'}" data-embed-asset="${escape(asset.id)}" data-embed-kind="${asset.kind}" ${model ? '' : 'disabled'}>${label}</button></article>`
+        const imported = assetInScene(ctx, asset)
+        const label = action ? '应用到选中人物' : !model ? '缺少 GLB' : imported ? '已在场景 · 再导入' : asset.kind === 'character' ? '导入角色' : '导入场景'
+        const tone = action || imported || !model ? 'subtle' : 'primary'
+        return `<article class="embed-asset-card" data-kind="${asset.kind}"><div><strong>${escape(asset.name)}</strong><small>${escape(asset.kind)}${asset.linked ? ' · 本切片' : ''}</small></div><p>${escape(asset.summary || (model ? asset.model!.name : '没有 GLB 模型'))}</p><button type="button" class="${tone}" data-embed-asset="${escape(asset.id)}" data-embed-kind="${asset.kind}" ${model ? '' : 'disabled'}>${label}</button></article>`
     }
     const body = `<div class="embed-asset-panel"><p class="panel-help">来自猫剧资产库的本切片资产。角色/场景导入为 GLB；演技胶囊会作为动作应用到当前选中人物。</p><div class="embed-asset-grid">${assets.map(card).join('')}</div><p id="embed-asset-status" class="panel-help" role="status"></p></div>`
     if (!ctx.showModal('本切片资产', body, '<button data-act="close-modal" class="subtle">关闭</button>')) return
@@ -167,7 +177,14 @@ export async function openDirectorAssets(ctx: AppContext, sessionId: string, bea
         button.disabled = true
         status.textContent = `正在处理 ${asset.name}…`
         void (asset.kind === 'action' ? importAction(ctx, asset) : importModel(ctx, asset))
-            .then(() => { status.textContent = `${asset.name} 已处理` })
+            .then(() => {
+                status.textContent = `${asset.name} 已处理`
+                if (asset.kind !== 'action') {
+                    button.textContent = '已在场景 · 再导入'
+                    button.classList.remove('primary')
+                    button.classList.add('subtle')
+                }
+            })
             .catch(error => { status.textContent = (error as Error).message; button.disabled = false })
     })
 }

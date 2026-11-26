@@ -7,6 +7,7 @@ import { createZip } from '../production/zip.ts';
 import { download } from '../storage.ts';
 import { $, button, escape, options } from './common.ts';
 import { copyText } from './clipboard.ts';
+import { defaultExportEnd } from '../exporting/plan.ts';
 import './production-panel.css';
 
 export function createProductionPanel(ctx: AppContext) {
@@ -64,7 +65,7 @@ export function createProductionPanel(ctx: AppContext) {
         update();
     }
     function openDelivery() {
-        if (!ctx.showModal('导出制作素材包', `<label>通用提示词<textarea id="production-fixed-prompt" maxlength="50000" placeholder="粘贴项目已确认的风格、声音与表演要求"></textarea></label><label class="range-occlusion"><input id="production-with-video" type="checkbox" checked/>包含按切镜输出的整场 MP4（无声参考）</label><label>视频分辨率<select id="production-video-size">${options([['1920', '1080p 级'], ['1280', '720p 级'], ['640', '360p 级']], '1920')}</select></label><p id="production-progress" role="status"></p>`,
+        if (!ctx.showModal('导出制作素材包', `<label>通用提示词<textarea id="production-fixed-prompt" maxlength="50000" placeholder="粘贴项目已确认的风格、声音与表演要求"></textarea></label><label class="range-occlusion"><input id="production-with-video" type="checkbox" checked/>包含按切镜输出的整场 MP4（无声参考）</label><label>视频分辨率<select id="production-video-size">${options([['1920', '1080p 级'], ['1280', '720p 级'], ['640', '360p 级']], '1280')}</select></label><p id="production-progress" role="status"></p>`,
             button('production-export-bundle', '导出 ZIP', 'download', 'primary') + button('production-cancel', '取消导出', '', 'subtle', 'disabled') + button('production-prompt', '视频提示词', '', 'subtle'), true)) return;
         $('.modal').classList.add('production-modal'); $('#production-fixed-prompt').value = productionData(ctx.project).fixedPrompt;
         $('#production-fixed-prompt').addEventListener('change', () => ctx.change(() => { ctx.project.production ??= productionData(ctx.project); ctx.project.production.fixedPrompt = $('#production-fixed-prompt').value; }, false));
@@ -107,7 +108,7 @@ export function createProductionPanel(ctx: AppContext) {
             let video: Blob | undefined;
             if (includeVideo) {
                 const { exportVideo } = await import('../export.ts');
-                video = (await exportVideo(ctx.engine, { start: 0, end: project.duration, fps: project.fps, width, height, cameraId: 'program', format: 'mp4', monochrome: false }, aborter.signal,
+                video = (await exportVideo(ctx.engine, { start: 0, end: defaultExportEnd(project.duration), fps: project.fps, width, height, cameraId: 'program', format: 'mp4', monochrome: false }, aborter.signal,
                     p => { $('#production-progress').textContent = `生成参考视频 ${Math.round(p * 100)}%`; })) ?? undefined;
             }
             aborter.signal.throwIfAborted(); $('#production-progress').textContent = '整理工程与参考图…';

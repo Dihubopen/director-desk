@@ -24,7 +24,7 @@ html[data-embed='1'] .statusbar #reset-layout {
 }
 
 html[data-embed='1'] .topbar {
-    min-height: 0;
+    min-height: 44px;
 }
 
 html[data-embed='1'] .workbench-commandbar {
@@ -59,8 +59,26 @@ html[data-embed='1'] .header-actions [data-act='export'] {
 }
 
 .embed-assets-toggle {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 30;
+    flex: none;
+    white-space: nowrap;
+}
+
+/* The host panel is shorter than the standalone window. Keep the topbar from
+   collapsing to zero and squeezing the scene switcher into the sidebar. */
+.director-root #app {
+    grid-template-rows: auto minmax(0, 1fr) var(--timeline-height, 240px) 24px;
+}
+
+.director-root .topbar {
+    min-height: 44px;
+}
+
+.director-root[data-embed='1'] .topbar .scene-switcher {
+    min-width: 230px;
+}
+
+.director-root[data-embed='1'] .topbar .scene-switcher select {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 90px;
 }
