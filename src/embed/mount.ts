@@ -101,6 +101,7 @@ export async function mount(container: HTMLElement, options: DirectorMountOption
     await waitConnected(container)
     if (sequence !== mountSequence) return { dispose() {} }
     const same = current !== null && current.sessionId === options.sessionId && current.beatId === options.beatId
+    const existing = root !== null
     if (root === null) {
         setMountConfig(options)
         current = options
@@ -133,10 +134,13 @@ export async function mount(container: HTMLElement, options: DirectorMountOption
     }
     await boot
     if (sequence !== mountSequence) return { dispose() {} }
+    if (existing) (window as unknown as { __directorEmbed?: { resume?: () => void } }).__directorEmbed?.resume?.()
     installAssetButton()
     return {
         dispose() {
-            if (rootOwner === sequence) root?.remove()
+            if (rootOwner !== sequence) return
+            ;(window as unknown as { __directorEmbed?: { suspend?: () => void } }).__directorEmbed?.suspend?.()
+            root?.remove()
         },
     }
 }

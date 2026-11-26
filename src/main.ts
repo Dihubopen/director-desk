@@ -188,7 +188,7 @@ const engine = new Engine(project, $('#stage-canvas'), $('#shot-canvas'), {
     },
 });
 function current() { return project.entities.find(e => e.id === selected); }
-function toast(message: string, error = false) { const el = document.createElement('div'); el.className = 'toast' + (error ? ' error' : ''); el.textContent = message; $('#toasts').append(el); while ($('#toasts').children.length > 3) $('#toasts').firstElementChild!.remove(); setTimeout(() => el.remove(), 5000); }
+function toast(message: string, error = false) { const host = document.getElementById('toasts'); if (host === null) return; const el = document.createElement('div'); el.className = 'toast' + (error ? ' error' : ''); el.textContent = message; host.append(el); while (host.children.length > 3) host.firstElementChild!.remove(); setTimeout(() => el.remove(), 5000); }
 function changed(rebuild = true) { revision++; dirty = history.dirty; time = Math.max(0, time); if (!current()) selected = project.entities.find(e => e.kind === 'actor')?.id ?? project.entities[0].id; engine.selected = selected; $('#save-status').textContent = dirty ? '正在自动备份…' : '项目已保存'; if (rebuild)
     engine.rebuild(project);
 else {
@@ -345,9 +345,13 @@ function createNew(template: SceneTemplate = 'bedroom') {
     } catch (error) { toast((error as Error).message, true); }
 }
 let previousFrame = performance.now(), lastUI = 0;
+let embedSuspended = false, embedClosed = false, embedFrameHandle = 0, embedAutosaveTimer = 0;
+/** Schedule the next editor frame unless the embed is suspended or closed. */
+function scheduleFrame() { if (!embedSuspended && !embedClosed) embedFrameHandle = requestAnimationFrame(frame); }
 function frame(now: number) {
+    if (embedSuspended || embedClosed) return;
     const host = appRootOf()
-    if (embed && (host === null || !host.isConnected || host.clientWidth === 0 || host.clientHeight === 0)) { requestAnimationFrame(frame); return }
+    if (embed && (host === null || !host.isConnected || host.clientWidth === 0 || host.clientHeight === 0)) { scheduleFrame(); return }
     const delta = Math.min((now - previousFrame) / 1000, .1); previousFrame = now;
     const gesture = document.documentElement.dataset.timelineDrag;
     engine.updateInteractionPreview(!busy && !engine.exporting && (playing || engine.viewInteracting || engine.dragging || gesture === 'seek' || gesture === 'resize' || gesture === 'move' || now < interactiveSeekUntil), playing);
@@ -372,7 +376,7 @@ function frame(now: number) {
         updateTimeUI();
         lastUI = now;
     }
-} requestAnimationFrame(frame); }
+} scheduleFrame(); }
 const uiContext: AppContext = {
     get project() { return project; }, set project(value) { project = value; },
     get selected() { return selected; }, set selected(value) { selected = value; },
@@ -424,11 +428,14 @@ bindEditorShellInput(toast);
 renderPanels();
 onLanguageChange(updateWindowTitle); updateWindowTitle();
 engine.select(selected);
-requestAnimationFrame(frame);
+scheduleFrame();
 if (embed) {
     (window as unknown as Record<string, unknown>).__directorEmbed = {
         ready: embedReady,
         load: switchEmbedded,
+        suspend: suspendEmbedded,
+        resume: resumeEmbedded,
+        export: exportEmbedded,
         openAssets: () => { if (embed) void openDirectorAssets(uiContext, embed.sessionId, embed.beatId); },
     };
     void startEmbedded();
@@ -469,6 +476,25 @@ function frameStageView(): void {
     engine.orbit.update()
 }
 
+/** Run one export through the editor's own tool service, for a headless host worker. */
+async function exportEmbedded(args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    const started = await toolService.call('director_export', { kind: 'video', ...args });
+    if (started.ok !== true) throw Error(started.error);
+    let current = started.data as Record<string, unknown>;
+    const report = (value: Record<string, unknown>): void => {
+        (window as unknown as Record<string, unknown>).__directorExportState = value;
+    };
+    report(current);
+    while (current.status === 'running' || current.status === 'stopping') {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const next = await toolService.call('director_job', { id: current.jobId ?? current.id });
+        if (next.ok !== true) throw Error(next.error);
+        current = next.data as Record<string, unknown>;
+        report(current);
+    }
+    return current;
+}
+
 async function startEmbedded() {
     if (!embed) return;
     reportEmbedState('loading');
@@ -490,7 +516,8 @@ async function startEmbedded() {
         frameStageView();
         renderPanels();
         reportEmbedState('ready');
-        window.setInterval(() => { void saveEmbedded(false); }, 2500);
+        window.clearInterval(embedAutosaveTimer);
+        embedAutosaveTimer = window.setInterval(() => { void saveEmbedded(false); }, 2500);
     } catch (error) {
         console.error('director embedded start failed', error)
         reportEmbedState('error', (error as Error).message);
@@ -562,7 +589,7 @@ async function saveEmbedded(force = false) {
         if (revision === revisionAtSave) {
             uiContext.dirty = false;
             embedSavedRevision = revisionAtSave;
-            $('#save-status').textContent = '已保存';
+            const status = document.getElementById('save-status'); if (status !== null) status.textContent = '已保存';
         }
         reportEmbedState('saved');
     } catch (error) {
@@ -575,9 +602,39 @@ async function saveEmbedded(force = false) {
 document.addEventListener('visibilitychange', () => {
     if (embed && document.visibilityState === 'hidden') void saveEmbedded(true);
 });
-window.addEventListener('pagehide', () => {
-    if (embed) void saveEmbedded(true);
+window.addEventListener('pagehide', event => {
+    if (!embed) return;
+    void saveEmbedded(true);
+    embedSuspended = true;
+    cancelAnimationFrame(embedFrameHandle);
+    window.clearInterval(embedAutosaveTimer);
+    if (!event.persisted) {
+        embedClosed = true;
+        engine.dispose();
+    }
 });
+window.addEventListener('pageshow', event => {
+    if (event.persisted) resumeEmbedded();
+});
+
+/** Stop rendering and autosave while the host keeps the editor mounted elsewhere. */
+async function suspendEmbedded(): Promise<void> {
+    if (!embed || embedSuspended) return;
+    embedSuspended = true;
+    cancelAnimationFrame(embedFrameHandle);
+    window.clearInterval(embedAutosaveTimer);
+    embedAutosaveTimer = 0;
+    await saveEmbedded(true);
+}
+
+/** Resume the same mounted editor after the host reattaches its root. */
+function resumeEmbedded(): void {
+    if (!embed || embedClosed) return;
+    embedSuspended = false;
+    previousFrame = performance.now();
+    scheduleFrame();
+    if (!embedAutosaveTimer) embedAutosaveTimer = window.setInterval(() => { void saveEmbedded(false); }, 2500);
+}
 
 function renderSidebar() { sidebarUI.renderSidebar(); }
 function renderInspector() { clearTimeout(inspectorSeekTimer); const key = selected + ':' + inspectorTab; const scroll = key === inspectorRenderedFor ? $('#inspector-content').scrollTop : 0; inspectorUI.renderInspector(); inspectorRenderedFor = key; $('#inspector-content').scrollTop = scroll; }

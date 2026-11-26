@@ -7,6 +7,7 @@ import { createZip } from '../production/zip.ts';
 import { download } from '../storage.ts';
 import { $, button, escape, options } from './common.ts';
 import { copyText } from './clipboard.ts';
+import { hostBridgeAvailable, saveToHost } from '../files/host-bridge.ts';
 import { defaultExportEnd } from '../exporting/plan.ts';
 import './production-panel.css';
 
@@ -114,7 +115,15 @@ export function createProductionPanel(ctx: AppContext) {
             aborter.signal.throwIfAborted(); $('#production-progress').textContent = '整理工程与参考图…';
             const entries = await productionEntries(project, video, ctx.scenes.document()); aborter.signal.throwIfAborted();
             const zip = await createZip(entries, aborter.signal, (done, total) => { $('#production-progress').textContent = `整理素材包 ${done} / ${total}`; });
-            download(zip, `${safeFilename(project.name)}-制作素材包.zip`); $('#production-progress').textContent = '素材包已导出。';
+            const filename = `${safeFilename(project.name)}-制作素材包.zip`;
+            if (hostBridgeAvailable()) {
+                const path = await saveToHost(zip, filename);
+                $('#production-progress').textContent = `素材包已保存：${path}`;
+                ctx.toast('素材包已保存到 3D导演台');
+            } else {
+                download(zip, filename);
+                $('#production-progress').textContent = '素材包已导出。';
+            }
         } catch (error) { $('#production-progress').textContent = (error as Error).name === 'AbortError' ? '已取消，工程保持原状。' : (error as Error).message; }
         finally {
             aborter = null; ctx.busy = false;

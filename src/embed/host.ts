@@ -11,6 +11,8 @@
 export interface EmbedConfig {
     readonly sessionId: string;
     readonly beatId: string;
+    /** Project root relative to the host workspace, when known. */
+    readonly projectRoot?: string;
     readonly theme: string;
 }
 
@@ -33,7 +35,7 @@ function mountConfig(): EmbedConfig | null {
     const value = (window as unknown as { __directorMountConfig?: EmbedConfig }).__directorMountConfig;
     if (value === undefined) return null;
     if (value.sessionId === '' || value.beatId === '') return null;
-    return { sessionId: value.sessionId, beatId: value.beatId, theme: value.theme === 'light' ? 'light' : 'dark' };
+    return { sessionId: value.sessionId, beatId: value.beatId, ...(typeof value.projectRoot === 'string' ? { projectRoot: value.projectRoot } : {}), theme: value.theme === 'light' ? 'light' : 'dark' };
 }
 
 /** Set the mount configuration before the editor module is imported. */
