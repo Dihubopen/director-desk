@@ -40,6 +40,7 @@ import { assertProject, clone } from './model.ts';
 import { autosave, recoverSession } from './storage.ts';
 import { embedConfig, fetchEmbedProject, saveEmbedProject, reportEmbedState } from './embed/host.ts';
 import { listDirectorAssets, openDirectorAssets } from './embed/assets.ts';
+import { openBlenderConvert } from './ui/blender-convert-panel.ts';
 import { createDemoProject, pruneUnlinkedAssets } from './embed/demo.ts';
 import { startDirectorAgent } from './embed/agent.ts';
 import type { EmbedConfig } from './embed/host.ts';
@@ -437,6 +438,7 @@ if (embed) {
         resume: resumeEmbedded,
         export: exportEmbedded,
         openAssets: () => { if (embed) void openDirectorAssets(uiContext, embed.sessionId, embed.beatId); },
+        openBlenderConvert: () => { void openBlenderConvert(uiContext); },
     };
     void startEmbedded();
 }

@@ -6,20 +6,25 @@ import {addDocumentScene,readSceneDocument} from '../scenes/sequence-project.ts'
 import {buildBlenderProject, type BlenderScene} from './blender-project.ts';
 
 export async function blenderCall(action:string,data?:Record<string,unknown>) {
-    const host=window.directorDesktop?.blender;
-    if(!host)throw Error('请在桌面版中导入 Blender 工程');
+    const host=window.directorDesktop?.blender??window.__directorBlenderHost;
+    if(!host)throw Error('当前环境没有 Blender 导入能力');
     const result=await host(action,data);if(!result.ok)throw Error(result.error||'Blender 操作失败');return result.data;
 }
-export async function importBlender(ctx:AppContext,args:{path:string;mode?:'scene'|'open'|'merge';animations?:boolean;blenderPath?:string},signal:AbortSignal,check:()=>void,progress:(value:number)=>void=()=>{}) {
+export async function importBlender(ctx:AppContext,args:{path:string;mode?:'scene'|'open'|'merge';animations?:boolean;blenderPath?:string},signal:AbortSignal,check:()=>void,progress:(value:number)=>void=()=>{},preloaded?:{id:string;scene:BlenderScene}) {
     const report=progress;let completed=0;progress=value=>report(completed=Math.max(completed,value));
-    const id=uid(),cancel=()=>{void blenderCall('cancel',{id}).catch(()=>{});};
+    const id=preloaded?.id??uid(),cancel=()=>{void blenderCall('cancel',{id}).catch(()=>{});};
     signal.throwIfAborted();signal.addEventListener('abort',cancel,{once:true});
     let polling=false;
-    const timer=setInterval(()=>{if(polling)return;polling=true;void blenderCall('state').then(s=>{if(s.job?.id===id)progress(s.job.progress*.7);}).catch(()=>{}).finally(()=>polling=false);},350);
+    const timer=setInterval(()=>{if(polling)return;polling=true;void blenderCall('state').then(s=>{
+        // The host names its own job (`blender-import-<uuid>`) and only echoes
+        // the editor's id back on cancel, so `s.job.id===id` never held. `state`
+        // only ever describes the current job, so trust its progress as-is.
+        if(typeof s.job?.progress==='number')progress(s.job.progress*.7);
+    }).catch(()=>{}).finally(()=>polling=false);},350);
     try {
         if(args.blenderPath)await blenderCall('configure',{path:args.blenderPath});
         signal.throwIfAborted();
-        const scene:BlenderScene=await blenderCall('convert',{id,path:args.path,animations:args.animations!==false});
+        const scene:BlenderScene=preloaded!==undefined?preloaded.scene:await blenderCall('convert',{id,path:args.path,animations:args.animations!==false});
         signal.throwIfAborted();check();
         const resources:ModelResource[]=[];
         for(const [index,item] of scene.models.entries()){

@@ -11,6 +11,7 @@ import { exportErrorMessage } from '../exporting/errors.ts';
 import type { AppContext } from '../app-context.ts';
 import { readExportPreferences, saveExportPreferences } from '../exporting/preferences.ts';
 import { ExportRetry } from '../exporting/retry.ts';
+import { canBackgroundExport, submitBackgroundExport } from '../host/export-adapter.ts';
 
 export function createVideoPanel(ctx: AppContext) {
     let sceneInfo: ExportScene[] = [], picker: ReturnType<typeof createExportScenePicker>;
@@ -176,25 +177,15 @@ export function createVideoPanel(ctx: AppContext) {
         // A native host can run the reference export in its own headless worker,
         // so closing this page no longer aborts it. Batch/depth formats keep the
         // existing in-page path until the worker grows those options.
-        const native = (window as unknown as { __directorMountConfig?: { sessionId?: string; beatId?: string } }).__directorMountConfig
-        if (native?.sessionId !== undefined && native.beatId !== undefined && jobs.length === 1 && !batch()
+        if (canBackgroundExport() && jobs.length === 1 && !batch()
             && value('format') === 'mp4' && value('color') !== 'depth') {
             try {
-                const response = await fetch('/maoju/director/export-job', {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify({
-                        sessionId: native.sessionId,
-                        beatId: native.beatId,
-                        ...(typeof (native as { projectRoot?: unknown }).projectRoot === 'string' ? { projectRoot: (native as { projectRoot: string }).projectRoot } : {}),
-                        start: jobs[0]!.options.start,
-                        end: jobs[0]!.options.end,
-                        size: Number(value('size')),
-                        filename: jobs[0]!.filename,
-                    }),
-                })
-                const result = await response.json().catch(() => null) as { ok?: boolean; jobId?: string; message?: string } | null
-                if (response.ok && result?.ok === true) {
+                if (await submitBackgroundExport({
+                    start: jobs[0]!.options.start,
+                    end: jobs[0]!.options.end,
+                    size: Number(value('size')),
+                    filename: jobs[0]!.filename,
+                })) {
                     ctx.toast('已提交后台导出；进度见 设置 → 任务中心')
                     ctx.closeModal()
                     return

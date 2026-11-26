@@ -37,7 +37,7 @@ export function mountApplicationMenu() {
         ['file', '文件', [
             [['[data-act="scene-templates"]', '新建工程'], ['[data-act="open"]', '打开']],
             [['[data-menu-copy="save"]', '保存'], ['[data-act="save-as"]', '另存为…'], ['[data-act="project"]', '重命名项目'], ['[data-act="versions-open"]', '历史版本']],
-            [['[data-act="model-import"]', '导入模型'], ['[data-act="blender-import"]', '导入 Blender 工程'], ['[data-act="blender-cli"]', 'Blender CLI 编译']],
+            [['[data-act="model-import"]', '导入模型'], ['[data-act="blender-import"]', '导入 Blender 工程']],
             [['[data-menu-copy="export"]', '导出视频']],
         ]],
         ['edit', '编辑', [
@@ -55,6 +55,7 @@ export function mountApplicationMenu() {
             [['[data-act="spatial-open"]', '空间检查'], ['[data-act="navigate-open"]', '自动避障']],
             [['[data-act="production-notes"]', '剧情与提示词'], ['[data-act="contact-sheet"]', '镜头联系表']],
         ]],
+        ['tools', '工具', [[['[data-act="blender-convert"]', '转换工具']]]],
         ['extensions', '扩展', [[['[data-act="plugins-open"]', '插件']]]],
         ['help', '帮助', [
             [['[data-act="help"]', '操作与快捷键']],

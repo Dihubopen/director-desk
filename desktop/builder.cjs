@@ -16,7 +16,7 @@ module.exports = {
         filter: publicSkillFiles },
         { from: '.audit/desktop-app/LICENSE', to: 'LICENSE' }],
     onNodeModuleFile: () => false,
-    extraResources: [{from:'.audit/desktop-app/desktop/blender-import/export-scene.py',to:'blender-import/export-scene.py'},{from:'.audit/desktop-app/desktop/blender-import/materials.py',to:'blender-import/materials.py'},{ from: '.audit/desktop-app/desktop/mcp-stdio.cjs', to: 'mcp/stdio-bridge.cjs' },
+    extraResources: [{from:'.audit/desktop-app/packages/blender-runtime/scripts/export-scene.py',to:'blender-import/export-scene.py'},{from:'.audit/desktop-app/packages/blender-runtime/scripts/materials.py',to:'blender-import/materials.py'},{ from: '.audit/desktop-app/desktop/mcp-stdio.cjs', to: 'mcp/stdio-bridge.cjs' },
         {from:'.audit/desktop-app/desktop/video-reconstruction',to:'video-reconstruction',filter:['*.py','*.txt','build-project.mjs','lite-worker.js','lite-preload.cjs',...liteFiles.map(item=>'lite/'+item.file)]}],
     asar: true, npmRebuild: false, publish: { provider: 'generic', url: 'https://bigthat.me/updates/win-x64/' },
     buildVersion: version, buildNumber: String(parseReleaseVersion(version).parts[3]),

@@ -8,6 +8,7 @@
 import type { AppContext } from '../app-context.ts'
 import type { EmbedConfig } from './host.ts'
 import { importAssetFromLibrary, listDirectorAssets } from './assets.ts'
+import { blenderCall, importBlender } from '../import/blender-import.ts'
 
 /** The tool service the editor already exposes. */
 interface ToolService {
@@ -47,6 +48,33 @@ async function execute(ctx: AppContext, tools: ToolService, config: EmbedConfig,
     const filtered = assets.filter(asset => (kind === '' || asset.kind === kind)
       && (query === '' || `${asset.name} ${asset.summary}`.toLocaleLowerCase().includes(query)))
     return { assets: filtered }
+  }
+  if (command.name === 'director_import_job') {
+    const id = typeof command.args.id === 'string' ? command.args.id : ''
+    const path = typeof command.args.path === 'string' ? command.args.path : ''
+    const mode = command.args.mode === 'open' || command.args.mode === 'merge' ? command.args.mode : 'scene'
+    if (id === '' || path === '') throw Error('director_import_job 缺少 id 或 path')
+    const scene = await blenderCall('load', { id })
+    const result = await importBlender(ctx, { path, mode, animations: command.args.animations !== false }, new AbortController().signal, () => undefined, () => undefined, { id, scene: scene as never })
+    await fetch('/maoju/director/blender/project', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path, document: ctx.scenes.document() }),
+    }).catch(() => undefined)
+    return result
+  }
+  if (command.name === 'director_import') {
+    const kind = typeof command.args.kind === 'string' ? command.args.kind : ''
+    const path = typeof command.args.path === 'string' ? command.args.path : ''
+    const mode = command.args.mode === 'open' || command.args.mode === 'merge' ? command.args.mode : 'scene'
+    if (kind !== 'blender' || path === '') throw Error('director_import 需要 kind:"blender" 和绝对 path')
+    const result = await importBlender(ctx, { path, mode, animations: command.args.animations !== false }, new AbortController().signal, () => undefined)
+    await fetch('/maoju/director/blender/project', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path, document: ctx.scenes.document() }),
+    }).catch(() => undefined)
+    return result
   }
   if (command.name === 'director_import_asset') {
     const assetId = typeof command.args.assetId === 'string' ? command.args.assetId : ''

@@ -4,8 +4,9 @@ const { createReconstructionHost } = require('./video-reconstruction/host.cjs');
 const { createVideoSource } = require('./video-reconstruction/video-source.cjs');
 const { defaultRuntimeRoot } = require('./video-reconstruction/default-root.cjs');
 const {text:desktopText}=require('./language.cjs');
-const {createBlenderHost}=require('./blender-import/host.cjs');
+const {createBlenderHost}=require('../packages/blender-runtime/src/index.cjs');
 const {readModelFiles}=require('./model-files.ts');
+const {persistConverted}=require('./blender-persist.cjs');
 const { randomUUID } = require('node:crypto');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -19,7 +20,7 @@ const { createOfficialSkill } = require('./skills/official.cjs');
 const { TOOL_DEFINITIONS, MCP_TOOL_DEFINITIONS, DISCUSSION_TOOLS, isDiscussionToolCall, BUILTIN_SKILL } = require('./tools-contract.cjs');
 function attachIntegration(window) {
     let blender;
-    const getBlender=()=>blender??=createBlenderHost({directory:path.join(app.getPath('userData'),'blender-import'),script:app.isPackaged?path.join(process.resourcesPath,'blender-import/export-scene.py'):path.join(app.getAppPath(),'desktop/blender-import/export-scene.py'),readModelFiles});
+    const getBlender=()=>blender??=createBlenderHost({directory:path.join(app.getPath('userData'),'blender-import'),script:app.isPackaged?path.join(process.resourcesPath,'blender-import/export-scene.py'):path.join(app.getAppPath(),'packages/blender-runtime/scripts/export-scene.py'),readModelFiles,persist:persistConverted});
     const videoSource=createVideoSource();
     let reconstruction, reconstructionRuntime;
     const getReconstruction = () => reconstruction ??= createReconstructionHost({

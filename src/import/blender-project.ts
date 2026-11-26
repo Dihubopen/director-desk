@@ -86,6 +86,13 @@ export function buildBlenderProject(scene:BlenderScene,models:{resource:ModelRes
         project.entities.push(e);
     }
     project.cuts=scene.cuts.filter(c=>cameraIds.has(c.camera)).map(c=>({time:c.time,cameraId:cameraIds.get(c.camera)!}));
+    if(!project.cuts.length){
+        const camera=entity('camera','camera','A · 默认机位',[4,2.5,6]);
+        camera.camera!.target=[0,1,0];camera.camera!.focal=28;
+        project.entities.push(camera);
+        project.cuts=[{time:0,cameraId:camera.id}];
+        warnings.push('Blender 场景没有可用摄影机，已添加默认机位。');
+    }
     if(scene.lights.length)project.lighting={...defaultLighting(),defaultLights:false,ambient:.3,exposure:1};
     assertProject(project);return {project,warnings:[...new Set(warnings)]};
 }

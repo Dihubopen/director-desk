@@ -8,6 +8,7 @@
  */
 import { mountLocalization } from '../i18n/dom.ts';
 import { setMountConfig, type EmbedConfig } from './host.ts'
+import { installBlenderBridge } from './blender-bridge.ts'
 
 /** One editor mount request from the plugin host. */
 export interface DirectorMountOptions extends EmbedConfig {}
@@ -33,6 +34,28 @@ async function waitForEditor(): Promise<void> {
 /** Switch the already mounted editor to another beat. */
 function installAssetButton(): void {
     if (assetButton !== null || root === null) return
+    const tools = document.createElement('button')
+    tools.type = 'button'
+    tools.id = 'embed-tools-toggle'
+    tools.className = 'embed-assets-toggle subtle'
+    tools.textContent = '工具'
+    tools.onclick = () => {
+        document.querySelector('.embed-tools-menu')?.remove()
+        const rect = tools.getBoundingClientRect()
+        const menu = document.createElement('div')
+        menu.className = 'embed-tools-menu'
+        menu.style.left = `${String(Math.max(8, rect.left))}px`
+        menu.style.top = `${String(rect.bottom + 5)}px`
+        const item = document.createElement('button')
+        item.type = 'button'; item.textContent = '转换工具'
+        item.onclick = () => { menu.remove(); (window as unknown as { __directorEmbed?: { openBlenderConvert?: () => void } }).__directorEmbed?.openBlenderConvert?.() }
+        menu.append(item)
+        document.body.append(menu)
+        const close = (event: PointerEvent): void => {
+            if (!menu.contains(event.target as Node) && event.target !== tools) { menu.remove(); document.removeEventListener('pointerdown', close) }
+        }
+        setTimeout(() => { document.addEventListener('pointerdown', close) }, 0)
+    }
     const button = document.createElement('button')
     button.id = 'embed-assets-toggle'
     button.type = 'button'
@@ -43,8 +66,8 @@ function installAssetButton(): void {
         api?.openAssets?.()
     }
     const prompt = root.querySelector('#scene-prompt-toggle')
-    if (prompt !== null) prompt.after(button)
-    else root.append(button)
+    if (prompt !== null) prompt.after(tools, button)
+    else root.append(tools, button)
     assetButton = button
 }
 
@@ -104,6 +127,7 @@ export async function mount(container: HTMLElement, options: DirectorMountOption
     const existing = root !== null
     if (root === null) {
         setMountConfig(options)
+        installBlenderBridge(options)
         current = options
         root = document.createElement('div')
         rootOwner = sequence

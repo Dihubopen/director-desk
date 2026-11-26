@@ -58,6 +58,9 @@ await fs.copyFile('desktop/preload.cjs', path.join(desktopRoot, 'desktop/preload
 await fs.mkdir(path.join(desktopRoot,'desktop/blender-import'),{recursive:true});
 await fs.copyFile('desktop/blender-import/export-scene.py',path.join(desktopRoot,'desktop/blender-import/export-scene.py'));
 await fs.copyFile('desktop/blender-import/materials.py',path.join(desktopRoot,'desktop/blender-import/materials.py'));
+await fs.mkdir(path.join(desktopRoot,'packages/blender-runtime/scripts'),{recursive:true});
+await fs.copyFile('packages/blender-runtime/scripts/export-scene.py',path.join(desktopRoot,'packages/blender-runtime/scripts/export-scene.py'));
+await fs.copyFile('packages/blender-runtime/scripts/materials.py',path.join(desktopRoot,'packages/blender-runtime/scripts/materials.py'));
 const reconstructionAssets=['run-inference.py','runtime_check.py','convert-analysis.py','gltf-rig.py','preview.py','Human3R-LICENSE.txt','FlowHMR-LICENSE.txt','flow-worker.py','flow-camera.py','flow-requirements.txt','MediaPipe-LICENSE.txt','lite-preload.cjs'];
 await fs.mkdir(path.join(desktopRoot,'desktop/video-reconstruction'),{recursive:true});
 await prepareBundledLite(path.join(desktopRoot,'desktop/video-reconstruction/lite'));

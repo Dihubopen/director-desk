@@ -91,7 +91,7 @@ export function createCommands(ctx: AppContext, inspectorTools: { handle(action:
                 document.querySelector<HTMLButtonElement>('[data-settings-category="editing"]')?.click();
                 break;
             case 'blender-import':await (await import('./blender-import-panel.ts')).openBlenderImport(ctx);break;
-            case 'blender-cli':await (await import('./blender-cli-panel.ts')).openBlenderCli(ctx);break;
+            case 'blender-convert':await (await import('./blender-convert-panel.ts')).openBlenderConvert(ctx);break;
             case 'contact-sheet':openContactSheet(ctx);break;
             case 'preview-cache':await openPreviewCache(ctx);break;
             case 'initial-pose-clear':
