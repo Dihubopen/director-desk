@@ -70,6 +70,7 @@ export async function submitBackgroundExport(request: {
     end: number
     size: number
     filename: string
+    kind?: 'video' | 'depth-video'
 }): Promise<boolean> {
     const native = embeddedConfig()
     if (native === null) return false
@@ -80,7 +81,11 @@ export async function submitBackgroundExport(request: {
             sessionId: native.sessionId,
             beatId: native.beatId,
             ...(native.projectRoot === undefined ? {} : { projectRoot: native.projectRoot }),
-            ...request,
+            ...(request.kind === undefined ? {} : { kind: request.kind }),
+            start: request.start,
+            end: request.end,
+            size: request.size,
+            filename: request.filename,
         }),
     })
     const result = await response.json().catch(() => null) as { ok?: boolean; jobId?: string; message?: string } | null

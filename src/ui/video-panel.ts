@@ -175,16 +175,19 @@ export function createVideoPanel(ctx: AppContext) {
         jobs = retry.remaining(jobs);
         if (!jobs.length) { ctx.toast('所选视频已导出'); return; }
         // A native host can run the reference export in its own headless worker,
-        // so closing this page no longer aborts it. Batch/depth formats keep the
-        // existing in-page path until the worker grows those options.
+        // so closing this page no longer aborts it. Color and depth both work —
+        // the worker carries `kind`. The white-model pass stays in-page because
+        // `director_export` does not take `monochrome`, and sending it would
+        // silently render in color instead.
         if (canBackgroundExport() && jobs.length === 1 && !batch()
-            && value('format') === 'mp4' && value('color') !== 'depth') {
+            && value('format') === 'mp4' && value('color') !== 'white') {
             try {
                 if (await submitBackgroundExport({
                     start: jobs[0]!.options.start,
                     end: jobs[0]!.options.end,
                     size: Number(value('size')),
                     filename: jobs[0]!.filename,
+                    kind: value('color') === 'depth' ? 'depth-video' : 'video',
                 })) {
                     ctx.toast('已提交后台导出；进度见 设置 → 任务中心')
                     ctx.closeModal()
