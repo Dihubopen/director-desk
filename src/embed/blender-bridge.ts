@@ -32,10 +32,22 @@ export function installBlenderBridge(config: EmbedConfig): void {
                 current = start.jobId
                 for (;;) {
                     await new Promise(resolve => setTimeout(resolve, 500))
-                    const state = await (await fetch(`/maoju/director/blender/status?${query(current)}`)).json() as { ok?: boolean; status?: string; error?: string; scene?: unknown }
-                    if (state.status === 'completed') return { ok: true, data: state.scene }
+                    const state = await (await fetch(`/maoju/director/blender/status?${query(current)}`)).json() as { ok?: boolean; status?: string; error?: string; scene?: unknown; outputDir?: string }
+                    // The host writes the converted package to a directory of its choosing; the
+                    // editor only needs to name it in the result.
+                    if (state.status === 'completed') return { ok: true, data: { ...(state.scene as Record<string, unknown>), outputDir: state.outputDir } }
                     if (state.status === 'failed' || state.status === 'canceled') throw Error(state.error || 'Blender 导入已取消')
                 }
+            }
+            if (action === 'upload') {
+                // A browser file input only yields bytes, so the .blend travels
+                // to the host, which converts it from its own temp directory.
+                const file = data.file
+                if (!(file instanceof File)) throw Error('缺少 .blend 文件')
+                const response = await fetch(`/maoju/director/blender/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file })
+                const result = await response.json().catch(() => null) as { ok?: boolean; path?: string; error?: string } | null
+                if (!response.ok || result?.ok !== true || typeof result.path !== 'string') throw Error(result?.error ?? '上传失败')
+                return { ok: true, data: { path: result.path } }
             }
             if (action === 'load') {
                 const id = typeof data.id === 'string' ? data.id : ''

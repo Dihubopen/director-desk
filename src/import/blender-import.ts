@@ -21,10 +21,17 @@ export async function importBlender(ctx:AppContext,args:{path:string;mode?:'scen
         // only ever describes the current job, so trust its progress as-is.
         if(typeof s.job?.progress==='number')progress(s.job.progress*.7);
     }).catch(()=>{}).finally(()=>polling=false);},350);
+    // The import owns the editor: keep the busy flag up for the whole convert,
+    // model fetch and commit. Leaving it false let the user start a second
+    // import, and the inner `finally{ctx.busy=true}` used to strand the flag.
+    ctx.busy = true;
     try {
         if(args.blenderPath)await blenderCall('configure',{path:args.blenderPath});
         signal.throwIfAborted();
         const scene:BlenderScene=preloaded!==undefined?preloaded.scene:await blenderCall('convert',{id,path:args.path,animations:args.animations!==false});
+        // Where the host put the converted package; only the upload path sets it.
+        const outputDir=(scene as BlenderScene&{outputDir?:unknown}).outputDir;
+        const saved=typeof outputDir==='string'?{outputDir}:{};
         signal.throwIfAborted();check();
         const resources:ModelResource[]=[];
         for(const [index,item] of scene.models.entries()){
@@ -41,13 +48,13 @@ export async function importBlender(ctx:AppContext,args:{path:string;mode?:'scen
             const document=readSceneDocument(built.project);document.projectId=uid();
             await ctx.engine.externalModels.prepare(built.project,signal);signal.throwIfAborted();check();
             ctx.busy=false;try{ctx.applyDocument(document,context,'导入 Blender 工程',true);ctx.scenes.setFile();ctx.dirty=true;}finally{ctx.busy=true;}
-            return {kind:'blender',mode:'open',name:scene.name,entityIds:built.project.entities.map(e=>e.id),warnings:built.warnings};
+            return {kind:'blender',mode:'open',name:scene.name,entityIds:built.project.entities.map(e=>e.id),warnings:built.warnings,...saved};
         }
         if(!args.mode||args.mode==='scene') {
             const document=addDocumentScene(ctx.scenes.document(),built.project,built.project.name);
             signal.throwIfAborted();check();
             ctx.busy=false;try{ctx.applyDocument(document,context,'导入 Blender 戏段');}finally{ctx.busy=true;}
-            progress(1);return {kind:'blender',mode:'scene',sceneId:document.activeSceneId,name:scene.name,entityIds:built.project.entities.map(e=>e.id),warnings:built.warnings};
+            progress(1);return {kind:'blender',mode:'scene',sceneId:document.activeSceneId,name:scene.name,entityIds:built.project.entities.map(e=>e.id),warnings:built.warnings,...saved};
         }
         const merged=mergeScene(ctx.project,built.project,{offset:[0,0,0],timeOffset:0,scheduling:'keep',cuts:'keep'});
         if(!ctx.project.entities.some(e=>e.kind!=='camera')){
@@ -58,7 +65,7 @@ export async function importBlender(ctx:AppContext,args:{path:string;mode?:'scen
         await ctx.engine.externalModels.prepare(merged.project,signal);signal.throwIfAborted();check();
         ctx.busy=false;
         try{if(!ctx.change(()=>{ctx.project=merged.project;ctx.selected=merged.addedIds[0]??ctx.selected;ctx.sidebarTab='scene';}))throw Error('工程导入未提交');}finally{ctx.busy=true;}
-        progress(1);return {kind:'blender',mode:'merge',name:scene.name,entityIds:merged.addedIds,warnings:[...built.warnings,...merged.warnings]};
+        progress(1);return {kind:'blender',mode:'merge',name:scene.name,entityIds:merged.addedIds,warnings:[...built.warnings,...merged.warnings],...saved};
     } catch(error) {signal.throwIfAborted();throw error;}
-    finally {clearInterval(timer);signal.removeEventListener('abort',cancel);await blenderCall('release',{id}).catch(()=>{});ctx.engine.externalModels.retain([ctx.project,...ctx.history.undoStack,...ctx.history.redoStack]);}
+    finally {clearInterval(timer);signal.removeEventListener('abort',cancel);await blenderCall('release',{id}).catch(()=>{});ctx.engine.externalModels.retain([ctx.project,...ctx.history.undoStack,...ctx.history.redoStack]);ctx.busy = false;}
 }

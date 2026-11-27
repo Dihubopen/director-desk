@@ -90,6 +90,14 @@ let embedVersion: string | null = null;
 let embedSaving = false;
 let embedBlocked = false;
 let embeddingSwitch = false;
+/**
+ * Ticket of the newest embedded switch.
+ *
+ * Switching beats is not serialized: a slow load of a heavy slice can finish
+ * after a later, lighter one and paint the wrong project. Only the newest
+ * ticket may apply its document.
+ */
+let embedSwitchTicket = 0;
 let embedSavedRevision = -1;
 let embedReadyResolve: (() => void) | null = null;
 const embedReady = new Promise<void>(resolve => { embedReadyResolve = resolve; });
@@ -531,22 +539,31 @@ async function startEmbedded() {
 }
 
 async function switchEmbedded(next: EmbedConfig) {
+    // Bump first: even a mount that turns out to be a no-op cancels whatever
+    // switch is still in flight, so a slow earlier beat can never paint last.
+    const ticket = ++embedSwitchTicket;
     if (embed !== null && embed.sessionId === next.sessionId && embed.beatId === next.beatId) return;
     if (embed !== null) {
         await saveEmbedded(true);
         if (embedBlocked) throw Error('工程已在别处更新，请刷新导演台');
     }
+    // A newer switch took over while this one was saving.
+    if (ticket !== embedSwitchTicket) return;
     embeddingSwitch = true;
     reportEmbedState('loading');
     try {
         const loaded = await fetchEmbedProject(next);
+        if (ticket !== embedSwitchTicket) return;
         let document = loaded?.document ? readSceneDocument(loaded.document) : readSceneDocument(createScene('blank'));
         const assets = await listDirectorAssets(next.sessionId, next.beatId);
+        if (ticket !== embedSwitchTicket) return;
         const pruned = pruneUnlinkedAssets(projectForScene(document), assets);
         if (pruned.changed) document = readSceneDocument(pruned.project);
         const demo = await createDemoProject(next.sessionId, next.beatId, projectForScene(document), assets);
         if (demo !== null) document = demo;
         await prepareDocumentModels(engine.externalModels, document);
+        // The heavy step: a superseded switch must not overwrite a newer scene.
+        if (ticket !== embedSwitchTicket) return;
         applyDocument(document, history.context, demo !== null ? '载入演示布景' : loaded?.document ? '载入工程' : '新建工程', true);
         embed = next;
         embedVersion = loaded?.version ?? null;
@@ -562,7 +579,7 @@ async function switchEmbedded(next: EmbedConfig) {
         reportEmbedState('error', (error as Error).message);
         throw error;
     } finally {
-        embeddingSwitch = false;
+        if (ticket === embedSwitchTicket) embeddingSwitch = false;
     }
 }
 

@@ -50,7 +50,10 @@ function installAssetButton(): void {
         item.type = 'button'; item.textContent = '转换工具'
         item.onclick = () => { menu.remove(); (window as unknown as { __directorEmbed?: { openBlenderConvert?: () => void } }).__directorEmbed?.openBlenderConvert?.() }
         menu.append(item)
-        document.body.append(menu)
+        // The embed stylesheet is scoped to `.director-root`, so a menu appended
+        // to <body> loses its `position: fixed` and lands under the shell's
+        // clipped viewport, invisible. Keep it inside the root.
+        ;(root ?? document.body).append(menu)
         const close = (event: PointerEvent): void => {
             if (!menu.contains(event.target as Node) && event.target !== tools) { menu.remove(); document.removeEventListener('pointerdown', close) }
         }
