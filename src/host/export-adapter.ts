@@ -87,18 +87,16 @@ export async function submitBackgroundExport(request: {
     return response.ok && result?.ok === true
 }
 
-/** Save a converted project beside its .blend, via the embedded host or desktop files. */
+/**
+ * Report where the converted project lives, or write one beside the .blend.
+ *
+ * Inside MaoJu there is no second copy to write: every file lives under the
+ * project, and the slice's own project file (`3D导演台/<beatId>.director`) is
+ * already where the editor saves. Only the desktop app writes beside the source.
+ */
 export async function saveConvertedProject(blendPath: string, document: unknown): Promise<string | null> {
     const native = embeddedConfig()
-    if (native !== null) {
-        const response = await fetch('/maoju/director/blender/project', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ path: blendPath, document }),
-        })
-        const result = await response.json().catch(() => null) as { path?: string } | null
-        return result?.path ?? null
-    }
+    if (native !== null) return `3D导演台/${native.beatId}.director`
     if (window.directorDesktop?.files === undefined) return null
     const target = blendPath.replace(/\.blend$/iu, '.director')
     const output = await openOutput({ path: target }, target.split('/').at(-1) ?? 'scene.director', 'project')

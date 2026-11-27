@@ -56,11 +56,6 @@ async function execute(ctx: AppContext, tools: ToolService, config: EmbedConfig,
     if (id === '' || path === '') throw Error('director_import_job 缺少 id 或 path')
     const scene = await blenderCall('load', { id })
     const result = await importBlender(ctx, { path, mode, animations: command.args.animations !== false }, new AbortController().signal, () => undefined, () => undefined, { id, scene: scene as never })
-    await fetch('/maoju/director/blender/project', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path, document: ctx.scenes.document() }),
-    }).catch(() => undefined)
     return result
   }
   if (command.name === 'director_import') {
@@ -69,11 +64,6 @@ async function execute(ctx: AppContext, tools: ToolService, config: EmbedConfig,
     const mode = command.args.mode === 'open' || command.args.mode === 'merge' ? command.args.mode : 'scene'
     if (kind !== 'blender' || path === '') throw Error('director_import 需要 kind:"blender" 和绝对 path')
     const result = await importBlender(ctx, { path, mode, animations: command.args.animations !== false }, new AbortController().signal, () => undefined)
-    await fetch('/maoju/director/blender/project', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path, document: ctx.scenes.document() }),
-    }).catch(() => undefined)
     return result
   }
   if (command.name === 'director_import_asset') {
