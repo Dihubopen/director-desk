@@ -54,7 +54,7 @@ async function packAsset(asset: DirectorAsset, file: File): Promise<{ resource: 
     const id = await modelResourceId(data)
     return {
         resource: { id, name: asset.name.slice(0, 200), package: data, copyright: '', license: '', source: 'MaoJu 资产库' },
-        appearance: asset.kind === 'character' ? 'white' : 'original',
+        appearance: 'original',
     }
 }
 
